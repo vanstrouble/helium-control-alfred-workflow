@@ -8,6 +8,11 @@
 # itself, so there is no jq dependency. Filtering is delegated to Alfred
 # ("Alfred filters results"): `match` carries title + URL.
 #
+# Reading strategy (least I/O first):
+#   1. Read History in place, read-only. No copy, no temp files, nothing written.
+#   2. Only if that fails (e.g. the browser holds an exclusive lock), query a
+#      temporary snapshot instead. This path is a fallback, not the normal case.
+#
 # Optional workflow variables:
 #   profile   -> Chromium profile directory (default: "Default")
 #   max_items -> number of most recent URLs to list (default: 1000)
@@ -16,6 +21,7 @@
 
 readonly profile="${profile:-Default}"
 readonly profile_dir="${HOME}/Library/Application Support/net.imput.helium/${profile}"
+readonly history_db="${profile_dir}/History"
 
 max_items="${max_items:-1000}"
 [[ "${max_items}" == <-> ]] && (( max_items > 0 )) || max_items=1000
@@ -29,22 +35,14 @@ message() {
 	print -r -- "{\"items\":[{\"title\":\"${title}\",\"subtitle\":\"${subtitle}\",\"valid\":false}]}"
 }
 
-if [[ ! -f "${profile_dir}/History" ]]; then
-	message "Helium history not found" "${profile_dir}/History"
+if [[ ! -f "${history_db}" ]]; then
+	message "Helium history not found" "${history_db}"
 	exit 0
 fi
 
-# Chromium keeps History locked while the browser runs, so query a copy.
-# `cp -c` clones the file on APFS (instant, no real I/O); plain cp is the fallback.
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/helium-history.XXXXXX") || exit 1
-trap 'rm -rf "${tmp}"' EXIT
-
-for f in History History-wal History-journal; do
-	[[ -e "${profile_dir}/${f}" ]] || continue
-	cp -c "${profile_dir}/${f}" "${tmp}/${f}" 2>/dev/null || cp "${profile_dir}/${f}" "${tmp}/${f}"
-done
-
 # Chromium timestamps: microseconds since 1601-01-01 (11644473600 s before the Unix epoch).
+# The 5 s cache with loosereload lets Alfred show the last result instantly
+# and refresh in the background, so the query rarely runs.
 readonly sql="SELECT CASE WHEN COUNT(*) = 0 THEN
 	JSON_OBJECT('items', JSON_ARRAY(JSON_OBJECT(
 		'title', 'No history found',
@@ -76,7 +74,23 @@ FROM (
 	LIMIT ${max_items}
 )"
 
-if ! result=$(/usr/bin/sqlite3 "${tmp}/History" "${sql}" 2>&1); then
+# 1) In-place, read-only read. The short timeout makes a locked database fail fast.
+if result=$(/usr/bin/sqlite3 -readonly -batch -list -noheader -cmd ".timeout 300" "${history_db}" "${sql}" 2>&1); then
+	print -r -- "${result}"
+	exit 0
+fi
+
+# 2) Fallback: query a snapshot. `cp -c` clones on APFS (copy-on-write, no data
+# blocks duplicated); plain cp is the last resort. Removed on exit.
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/helium-history.XXXXXX") || exit 1
+trap 'rm -rf "${tmp}"' EXIT
+
+for f in History History-wal History-journal; do
+	[[ -e "${profile_dir}/${f}" ]] || continue
+	cp -c "${profile_dir}/${f}" "${tmp}/${f}" 2>/dev/null || cp "${profile_dir}/${f}" "${tmp}/${f}"
+done
+
+if ! result=$(/usr/bin/sqlite3 -batch -list -noheader "${tmp}/History" "${sql}" 2>&1); then
 	message "Error reading Helium history" "${result}"
 	exit 0
 fi
