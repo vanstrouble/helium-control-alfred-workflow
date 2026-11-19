@@ -6,8 +6,8 @@
  *
  * Alfred setup: Run Script, language /usr/bin/osascript -l JavaScript.
  * No input is needed. The output is Alfred's JSON format:
- *   success -> arg = "<url>\t<title>", variables.status = "ok"
- *   failure -> arg = "",               variables.status = "error", variables.message = reason
+ *   success -> arg = "<url>\t<title>", variables.status = "0"
+ *   failure -> arg = "",               variables.status = "1", variables.message = reason
  *
  * The two values travel in a single argument separated by a TAB, ready for a
  * Split Arg utility set to "Split with: Tab". A tab is the safe delimiter here:
@@ -19,7 +19,7 @@
  * stable if "remove empty items" is enabled).
  *
  * Suggested wiring:
- *   Run Script -> Conditional ({var:status} is equal to ok)
+ *   Run Script -> Conditional ({var:status} is equal to 0)
  *     then -> Split Arg (Tab) -> your actions
  *     else -> Post Notification with {var:message}
  *
@@ -34,7 +34,7 @@ const DELIMITER = "\t";
 
 /**
  * Builds the Alfred JSON response.
- * @param {string} status - "ok" or "error".
+ * @param {string} status - "0" for success or "1" for failure.
  * @param {string} arg - Value passed to the next object.
  * @param {string} message - Human-readable reason (errors only).
  * @returns {string}
@@ -62,7 +62,7 @@ function run() {
 
 	// `running()` does not launch the app or send an Apple event.
 	if (!helium.running()) {
-		return respond("error", "", "Helium is not running");
+		return respond("1", "", "Helium is not running");
 	}
 
 	let frontmostId = "";
@@ -76,7 +76,7 @@ function run() {
 	}
 
 	if (frontmostId !== BUNDLE_ID) {
-		return respond("error", "", "Helium is not the frontmost app");
+		return respond("1", "", "Helium is not the frontmost app");
 	}
 
 	try {
@@ -85,20 +85,20 @@ function run() {
 		const url = tab.url();
 
 		if (!url) {
-			return respond("error", "", "The active tab has no URL");
+			return respond("1", "", "The active tab has no URL");
 		}
 
 		const title = cleanTitle(tab.title(), url);
 
-		return respond("ok", url + DELIMITER + title, "");
+		return respond("0", url + DELIMITER + title, "");
 	} catch (e) {
 		if (/-1743|not authorized/i.test(e.message)) {
 			return respond(
-				"error",
+				"1",
 				"",
 				"Alfred needs Automation permission to control Helium"
 			);
 		}
-		return respond("error", "", "Helium has no open window or active tab");
+		return respond("1", "", "Helium has no open window or active tab");
 	}
 }
