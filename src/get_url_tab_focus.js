@@ -1,25 +1,36 @@
 #!/usr/bin/env osascript -l JavaScript
 
 /**
- * Returns the URL of the active tab of the front Helium window to the next
- * Alfred object, only if Helium is the frontmost app.
+ * Returns the URL and title of the active tab of the front Helium window to
+ * the next Alfred object, only if Helium is the frontmost app.
  *
  * Alfred setup: Run Script, language /usr/bin/osascript -l JavaScript.
  * No input is needed. The output is Alfred's JSON format:
- *   success -> arg = URL,      variables.status = "ok"
- *   failure -> arg = "",       variables.status = "error", variables.message = reason
+ *   success -> arg = "<url>\t<title>", variables.status = "ok"
+ *   failure -> arg = "",               variables.status = "error", variables.message = reason
  *
- * Suggested wiring: Run Script -> Conditional ({var:status} is equal to ok)
- *   then -> your action (the URL arrives as {query})
- *   else -> Post Notification with {var:message}
+ * The two values travel in a single argument separated by a TAB, ready for a
+ * Split Arg utility set to "Split with: Tab". A tab is the safe delimiter here:
+ *   - Comma / Space: titles (and URLs) routinely contain them.
+ *   - Tab / New Line: a URL never contains a raw one (it is percent-encoded),
+ *     and the script strips them from the title, so the split is always 2 parts.
+ * The URL goes first and the title second; the title falls back to the URL when
+ * the page has none, so neither part is ever empty (this also keeps the split
+ * stable if "remove empty items" is enabled).
+ *
+ * Suggested wiring:
+ *   Run Script -> Conditional ({var:status} is equal to ok)
+ *     then -> Split Arg (Tab) -> your actions
+ *     else -> Post Notification with {var:message}
  *
  * The frontmost check uses NSWorkspace (no Apple event, no System Events
- * permission), and the URL is read with a single Apple event.
+ * permission); URL and title are read with two Apple events.
  */
 
 ObjC.import("AppKit");
 
 const BUNDLE_ID = "net.imput.helium";
+const DELIMITER = "\t";
 
 /**
  * Builds the Alfred JSON response.
@@ -32,6 +43,18 @@ function respond(status, arg, message) {
 	return JSON.stringify({
 		alfredworkflow: { arg, variables: { status, message } },
 	});
+}
+
+/**
+ * Makes a title safe to join with DELIMITER: whitespace runs (tabs and line
+ * breaks included) collapse to a single space, and the URL is the fallback.
+ * @param {string|null} title
+ * @param {string} url
+ * @returns {string}
+ */
+function cleanTitle(title, url) {
+	const clean = String(title || "").replace(/\s+/g, " ").trim();
+	return clean || url;
 }
 
 function run() {
@@ -58,13 +81,16 @@ function run() {
 
 	try {
 		// windows[0] is the front window; its active tab is the one in focus.
-		const url = helium.windows[0].activeTab.url();
+		const tab = helium.windows[0].activeTab;
+		const url = tab.url();
 
 		if (!url) {
 			return respond("error", "", "The active tab has no URL");
 		}
 
-		return respond("ok", url, "");
+		const title = cleanTitle(tab.title(), url);
+
+		return respond("ok", url + DELIMITER + title, "");
 	} catch (e) {
 		if (/-1743|not authorized/i.test(e.message)) {
 			return respond(
