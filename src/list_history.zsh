@@ -15,7 +15,7 @@
 #
 # Optional workflow variables:
 #   profile   -> Chromium profile directory (default: "Default")
-#   max_items -> number of most recent URLs to list (default: 1000)
+#   max_items -> hundreds of most recent URLs to list (default: 1000)
 #
 # Items: title = page title (URL if empty), subtitle = "[YYYY-MM-DD] URL", arg = URL.
 
@@ -23,8 +23,11 @@ readonly profile="${profile:-Default}"
 readonly profile_dir="${HOME}/Library/Application Support/net.imput.helium/${profile}"
 readonly history_db="${profile_dir}/History"
 
-max_items="${max_items:-1000}"
-[[ "${max_items}" == <-> ]] && (( max_items > 0 )) || max_items=1000
+if [[ "${max_items}" == <-> ]] && (( max_items > 0 )); then
+	(( max_items *= 100 ))
+else
+	max_items=1000
+fi
 
 # Prints a single non-actionable item, escaping the characters JSON needs.
 message() {
