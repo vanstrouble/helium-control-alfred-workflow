@@ -11,9 +11,9 @@
  *
  * `action` tells the workflow what to do with the selected tab:
  *   ↩   -> "focus"      (focus_helium_tab.js)
+ *   ⌥↩  -> "edit_url"   (edit the selected tab's URL)
  *   ⌃↩  -> "close_tab"  (close_helium_tab.js, only this tab)
  *   ⌃⇧↩ -> "close_url"  (close_helium_tab.js, every tab with this URL)
- * Each modifier repeats window_id and tab_index so it is self-contained.
  */
 
 const BUNDLE_ID = "net.imput.helium";
@@ -75,6 +75,10 @@ function listTabs() {
 				quicklookurl: url,
 				variables: { ...position, action: "focus" },
 				mods: {
+					alt: {
+						subtitle: "⌥ Edit this URL",
+						variables: { action: "edit_url" },
+					},
 					ctrl: {
 						subtitle: "⌃ Close this tab",
 						variables: { ...position, action: "close_tab" },
