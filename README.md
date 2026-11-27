@@ -1,11 +1,16 @@
-# Helium Control | Alfred Workflow
+<div align="center">
+	<img src="docs/img/Helium-logo-512x512x32.png"
+		title="Helium Control" alt="Helium Browser Control Alfred Workflow"
+        width="120"/>
+	<h1>Helium Control</h1>
+	<p>Open windows, switch tabs, browse history, search bookmarks.</p>
+</div>
 
-<p align="center">
-	<img src="docs/img/Helium-logo-512x512x32.png" alt="Helium Browser Alfred Workflow Icon" width="112"/>
-</p>
+## Download
 
-Open windows, switch tabs, browse history, search bookmarks.
+- Download it directly [from GitHub here](https://github.com/vanstrouble/music-volume-alfred-workflow/releases/latest).
+- Download Helium Browser from [helium.computer](https://helium.computer/).
 
----
+## Credits
 
-Created by Pedro Vázquez (vanstrouble).
+Alfred workflow created by Pedro Vázquez (vanstrouble).
