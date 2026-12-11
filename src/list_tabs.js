@@ -8,6 +8,12 @@
  * Item layout: title = tab title, subtitle = URL, arg = URL.
  * `window_id` and `tab_index` are exposed as workflow variables so a later
  * step can focus or close a specific tab without re-querying.
+ *
+ * `action` tells the workflow what to do with the selected tab:
+ *   ↩   -> "focus"      (focus_helium_tab.js)
+ *   ⌥↩  -> "edit_url"   (edit the selected tab's URL)
+ *   ⌃↩  -> "close_tab"  (close_helium_tab.js, only this tab)
+ *   ⌃⇧↩ -> "close_url"  (close_helium_tab.js, every tab with this URL)
  */
 
 const BUNDLE_ID = "net.imput.helium";
@@ -40,6 +46,12 @@ function listTabs() {
 	const titles = helium.windows.tabs.title();
 	const urls = helium.windows.tabs.url();
 
+	// How many tabs share each URL, to label the "close all" modifier.
+	const urlCounts = new Map();
+	urls.flat().forEach((url) => {
+		if (url) urlCounts.set(url, (urlCounts.get(url) || 0) + 1);
+	});
+
 	const items = [];
 
 	urls.forEach((windowUrls, w) => {
@@ -47,6 +59,12 @@ function listTabs() {
 			if (!url) return;
 
 			const title = titles[w]?.[t] || "Untitled";
+			const count = urlCounts.get(url);
+
+			const position = {
+				window_id: String(windowIds[w]),
+				tab_index: String(t + 1),
+			};
 
 			items.push({
 				title: title,
@@ -55,9 +73,23 @@ function listTabs() {
 				match: `${title} ${url}`,
 				arg: url,
 				quicklookurl: url,
-				variables: {
-					window_id: String(windowIds[w]),
-					tab_index: String(t + 1),
+				variables: { ...position, action: "focus" },
+				mods: {
+					alt: {
+						subtitle: "⌥ Edit this URL",
+						variables: { action: "edit_url" },
+					},
+					ctrl: {
+						subtitle: "⌃ Close this tab",
+						variables: { ...position, action: "close_tab" },
+					},
+					"ctrl+shift": {
+						subtitle:
+							count > 1
+								? `⌃⇧ Close all ${count} tabs with this URL`
+								: "⌃⇧ Close this tab (no other tab has this URL)",
+						variables: { ...position, action: "close_url" },
+					},
 				},
 			});
 		});
