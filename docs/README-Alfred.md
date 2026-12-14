@@ -10,19 +10,21 @@ Manage Helium windows, tabs, bookmarks, and history.
 
 Opens a new Helium window.
 
-![Open new window command](images/hw.png)
+![New window command](images/hw.png)
 
 Keyword: `hw`
+
+Hold <kbd>⌘</kbd> to open a new private window.
 
 ### Copy tab URL
 
 Copies the URL of the active tab to the clipboard.
 
-![Copy URL tab command](images/hwc.png)
+![Copy tab URL command](images/hwc.png)
 
 Keyword: `hwc`
 
-Hold <kbd>⇧</kbd><kbd>⌘</kbd> to copy it in Markdown format.
+Hold <kbd>⌘</kbd> to copy it in Markdown format.
 
 ### List open tabs
 
@@ -35,9 +37,9 @@ Keyword: `het`
 | Key | Action |
 |---|---|
 | <kbd>↩</kbd> | Switch to tab |
-| <kbd>⌘</kbd><kbd>↩</kbd> | Copy URL |
-| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↩</kbd> | Copy URL in Markdown format |
+| <kbd>⌥</kbd><kbd>↩</kbd> | Edit URL |
 | <kbd>⌃</kbd><kbd>↩</kbd> | Close tab |
+| <kbd>⌃</kbd><kbd>⇧</kbd><kbd>↩</kbd> | Close all tabs with the same URL |
 
 ### Bookmarks
 
@@ -46,12 +48,6 @@ Search and open your bookmarks.
 ![Bookmarks command](images/bm.png)
 
 Keyword: `bm`
-
-| Key | Action |
-|---|---|
-| <kbd>↩</kbd> | Open bookmark |
-| <kbd>⌘</kbd><kbd>↩</kbd> | Copy URL |
-| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↩</kbd> | Copy URL in Markdown format |
 
 ### History
 
@@ -64,8 +60,7 @@ Keyword: `his`
 | Key | Action |
 |---|---|
 | <kbd>↩</kbd> | Open page |
-| <kbd>⌘</kbd><kbd>↩</kbd> | Copy URL |
-| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↩</kbd> | Copy URL in Markdown format |
+| <kbd>⌥</kbd><kbd>↩</kbd> | Edit URL |
 
 ## Configuration
 
